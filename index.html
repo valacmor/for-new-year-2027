@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Покупки Глобус — 30 декабря</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f2f5;
+    color: #222;
+    padding: 16px;
+    padding-bottom: 100px;
+  }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .subtitle { color: #888; font-size: 14px; margin-bottom: 20px; }
+
+  .category {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .category-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #2e7d32;
+    color: #1b5e20;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    gap: 12px;
+  }
+  .item:last-child { border-bottom: none; }
+
+  .item-img {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    background: #f5f5f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    flex-shrink: 0;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid #eee;
+  }
+  .item-img img { width: 100%; height: 100%; object-fit: cover; }
+  .item-img .upload-badge {
+    position: absolute; bottom: 0; right: 0;
+    width: 20px; height: 20px;
+    background: #2e7d32; color: #fff;
+    border-radius: 50% 0 12px 0;
+    font-size: 13px; display: flex; align-items: center; justify-content: center;
+  }
+
+  .item-info { flex: 1; min-width: 0; }
+  .item-name {
+    font-size: 15px; font-weight: 500; line-height: 1.3;
+  }
+  .item-note { font-size: 12px; color: #888; margin-top: 3px; }
+  .item-price {
+    font-size: 15px; font-weight: 700; color: #2e7d32;
+    white-space: nowrap; margin-top: 2px;
+  }
+  .item.checked .item-name { text-decoration: line-through; color: #aaa; }
+  .item.checked .item-note { color: #ccc; }
+  .item.checked .item-price { color: #ccc; }
+  .item.checked .item-img { opacity: 0.5; }
+
+  .item-check {
+    width: 28px; height: 28px;
+    accent-color: #2e7d32; cursor: pointer; flex-shrink: 0;
+  }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: 80px;
+    right: 20px;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: #2e7d32;
+    color: #fff;
+    border: none;
+    font-size: 32px;
+    box-shadow: 0 4px 12px rgba(46,125,50,0.4);
+    cursor: pointer;
+    z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+  .fab:active { transform: scale(0.92); }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 20px;
+    max-width: 420px; width: 100%;
+    max-height: 90vh; overflow-y: auto;
+    padding: 24px; position: relative;
+  }
+  .modal-close {
+    position: absolute; top: 12px; right: 16px;
+    font-size: 28px; cursor: pointer; color: #888;
+    background: none; border: none; line-height: 1;
+  }
+  .modal-img {
+    width: 100%; height: 200px;
+    border-radius: 14px; background: #f5f5f5;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 80px; margin-bottom: 16px;
+    overflow: hidden; border: 1px solid #eee;
+  }
+  .modal-img img { width: 100%; height: 100%; object-fit: cover; }
+  .modal-name { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .modal-price-row {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .modal-price {
+    font-size: 22px; font-weight: 700; color: #2e7d32;
+  }
+  .price-edit {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .price-edit input {
+    width: 90px; padding: 6px 8px;
+    border: 2px solid #2e7d32; border-radius: 8px;
+    font-size: 16px; font-weight: 700; color: #2e7d32;
+    outline: none;
+  }
+  .price-edit button {
+    background: #2e7d32; color: #fff; border: none;
+    padding: 6px 10px; border-radius: 8px;
+    font-size: 13px; cursor: pointer; font-weight: 600;
+  }
+  .modal-note { font-size: 14px; color: #666; line-height: 1.5; margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .modal-btn {
+    flex: 1; min-width: 120px;
+    padding: 12px; border-radius: 12px; border: none;
+    font-size: 14px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .modal-btn-primary { background: #2e7d32; color: #fff; }
+  .modal-btn-secondary { background: #f0f0f0; color: #333; }
+  .modal-btn-danger { background: #ffebee; color: #e53935; }
+
+  /* Add form modal */
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block; font-size: 13px; font-weight: 600;
+    color: #555; margin-bottom: 6px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid #ddd; border-radius: 10px;
+    font-size: 15px; outline: none;
+    font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: #2e7d32;
+  }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+
+  .stats {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #fff; padding: 14px 16px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; z-index: 10;
+  }
+  .stats .progress { color: #2e7d32; font-weight: 600; }
+  .stats .total { color: #888; font-size: 13px; }
+  .stats .sum { color: #2e7d32; font-weight: 700; }
+
+  .reset-btn {
+    background: #e53935; color: #fff; border: none;
+    padding: 10px 16px; border-radius: 10px;
+    font-size: 13px; cursor: pointer; margin-top: 14px; width: 100%;
+  }
+  .hidden-input { display: none; }
+</style>
+</head>
+<body>
+
+<h1>🛒 Покупки Глобус</h1>
+<p class="subtitle">30 декабря 2026</p>
+
+<div id="app"></div>
+
+<button class="reset-btn" onclick="resetAll()">🗑 Сбросить всё к исходному списку</button>
+
+<div class="stats">
+  <div><span class="progress" id="progress">0 / 0</span></div>
+  <div style="text-align:right">
+    <div class="total" id="totalText"></div>
+    <div class="sum" id="totalSum"></div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openAddModal()" title="Добавить товар">+</button>
+
+<!-- Item Modal -->
+<div class="modal-overlay" id="itemModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('itemModal')">×</button>
+    <div class="modal-img" id="modalImg"></div>
+    <div class="modal-name" id="modalName"></div>
+    <div class="modal-price-row">
+      <span class="modal-price" id="modalPriceDisplay"></span>
+      <div class="price-edit" id="priceEditBlock" style="display:none">
+        <input type="number" id="priceInput" step="0.01" min="0">
+        <button onclick="savePrice()">💾</button>
+      </div>
+      <button class="modal-btn modal-btn-secondary" id="editPriceBtn" onclick="togglePriceEdit()" style="flex:0;min-width:auto;padding:8px 12px;font-size:13px">✏️ Цена</button>
+    </div>
+    <div class="modal-note" id="modalNote"></div>
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-secondary" onclick="triggerUpload()">📷 Фото</button>
+      <button class="modal-btn modal-btn-primary" id="modalCheckBtn" onclick="toggleFromModal()">✅ Куплено</button>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:10px">
+      <button class="modal-btn modal-btn-danger" id="modalRemoveImgBtn" onclick="removeImage()" style="display:none">🗑 Фото</button>
+      <button class="modal-btn modal-btn-danger" onclick="deleteItem()" style="flex:1">🗑 Удалить товар</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Item Modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('addModal')">×</button>
+    <h2 style="margin-bottom:16px;font-size:20px">➕ Новый товар</h2>
+    <div class="form-group">
+      <label>Категория</label>
+      <select id="addCategory"></select>
+    </div>
+    <div class="form-group">
+      <label>Название *</label>
+      <input type="text" id="addName" placeholder="Например: Молоко">
+    </div>
+    <div class="form-group">
+      <label>Цена (₽)</label>
+      <input type="number" id="addPrice" step="0.01" min="0" placeholder="0.00">
+    </div>
+    <div class="form-group">
+      <label>Заметка / количество</label>
+      <textarea id="addNote" placeholder="Например: 1 литр, 3.2%"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Эмодзи (необязательно)</label>
+      <input type="text" id="addEmoji" placeholder="🥛" maxlength="4">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="modal-btn modal-btn-secondary" onclick="closeModal('addModal')" style="flex:1">Отмена</button>
+      <button class="modal-btn modal-btn-primary" onclick="addItem()" style="flex:2">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const defaultData = [
+  {
+    category: "Мясо, птица и морепродукты",
+    items: [
+      { name: "Куриная грудка (сырая)", note: "400 г (удон)", emoji: "🍗", price: 189.99 },
+      { name: "Куриное филе", note: "2 шт. (салат Лазерсона)", emoji: "🍗", price: 219.99 },
+      { name: "Копчёное куриное филе", note: "500 г (салат «Шишки»)", emoji: "🍖", price: 349.99 },
+      { name: "Креветки замороженные", note: "1 упаковка (для Том Ям)", emoji: "🦐", price: 449.99 },
+    ]
+  },
+  {
+    category: "Овощи, фрукты и зелень",
+    items: [
+      { name: "Картофель", note: "400 г на «Шишки» + 3 шт. в мундире", emoji: "🥔", price: 39.99 },
+      { name: "Репчатый лук", note: "150 г + 70 г + 1 шт.", emoji: "🧅", price: 34.99 },
+      { name: "Морковь обычная", note: "70 г (удон) + 1–2 шт. на декор «Часы»", emoji: "🥕", price: 49.99 },
+      { name: "Огурцы свежие (длинные)", note: "1–2 шт. (для банта и лент на «Подарок»)", emoji: "🥒", price: 129.99 },
+      { name: "Корейская морковь", note: "200 г (салат Лазерсона)", emoji: "🥕", price: 89.99 },
+      { name: "Шампиньоны", note: "200 г (салат Лазерсона)", emoji: "🍄", price: 119.99 },
+      { name: "Сладкий перец", note: "120 г (удон)", emoji: "🫑", price: 159.99 },
+      { name: "Помидор", note: "1 шт. (для декора)", emoji: "🍅", price: 149.99 },
+      { name: "Лайм", note: "1 шт.", emoji: "🍋", price: 29.99 },
+      { name: "Чеснок", note: "10 г", emoji: "🧄", price: 19.99 },
+      { name: "Имбирь свежий", note: "20 г", emoji: "🌿", price: 59.99 },
+      { name: "Острый перец чили", note: "по вкусу", emoji: "🌶️", price: 39.99 },
+      { name: "Укроп свежий", note: "30 г", emoji: "🌿", price: 49.99 },
+      { name: "Петрушка свежая", note: "небольшой пучок (для подачи и декора «Часов»)", emoji: "🌿", price: 49.99 },
+      { name: "Кинза свежая", note: "1 пучок (посыпать креветки Том Ям)", emoji: "🌿", price: 59.99 },
+      { name: "Зелёный лук", note: "15 г", emoji: "🧅", price: 39.99 },
+    ]
+  },
+  {
+    category: "Яйца и молочные продукты",
+    items: [
+      { name: "Яйца", note: "6–7 шт. всего (включая 1 сырое на майонез)", emoji: "🥚", price: 119.99 },
+      { name: "Твёрдый сыр", note: "150 г", emoji: "🧀", price: 249.99 },
+    ]
+  },
+  {
+    category: "Бакалея, соусы и специи",
+    items: [
+      { name: "Лапша удон", note: "200 г", emoji: "🍜", price: 129.99 },
+      { name: "Основа для супа Том Ям (Sen Soy)", note: "1 пакетик", emoji: "🍲", price: 89.99 },
+      { name: "Кокосовое молоко (Aroy-D)", note: "1 упаковка (250–500 мл)", emoji: "🥥", price: 149.99 },
+      { name: "Майонез", note: "300–400 г (с запасом на цифры «Часов»)", emoji: "🫙", price: 109.99 },
+      { name: "Маслины/оливки без косточки", note: "1 небольшая банка (для центра «Часов»)", emoji: "🫒", price: 179.99 },
+      { name: "Растительное / оливковое масло", note: "~250 мл (на домашний майонез и жарку креветок)", emoji: "🫙", price: 199.99 },
+      { name: "Соус терияки", note: "120 г", emoji: "🍶", price: 159.99 },
+      { name: "Соевый соус", note: "50 г", emoji: "🍶", price: 89.99 },
+      { name: "Уксус столовый 9%", note: "10 мл", emoji: "🍶", price: 29.99 },
+      { name: "Рисовый уксус", note: "немного", emoji: "🍶", price: 99.99 },
+      { name: "Горчица", note: "1 ч. л.", emoji: "🟡", price: 59.99 },
+      { name: "Сахар, соль, чёрный перец, специи", note: "по рецептам", emoji: "🧂", price: 49.99 },
+      { name: "Кунжут обжаренный", note: "1 ч. л.", emoji: "🌰", price: 79.99 },
+    ]
+  },
+  {
+    category: "Хлеб, снеки и напитки",
+    items: [
+      { name: "Багет или хлеб для гренок", note: "1 шт. (к креветкам Том Ям)", emoji: "🥖", price: 69.99 },
+      { name: "Чипсы Lay's Из печи", note: "1 пачка (вкус «Запечённый сыр с пряностями»)", emoji: "🥔", price: 149.99 },
+    ]
+  },
+];
+
+const STORAGE_KEY = 'globus_shopping_30dec_v4';
+
+function loadData() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try { return JSON.parse(saved); } catch(e) {}
+  }
+  return JSON.parse(JSON.stringify(defaultData)).map(cat => ({
+    ...cat,
+    items: cat.items.map(item => ({ ...item, checked: false, customImg: null }))
+  }));
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch(e) {
+    alert('Хранилище переполнено. Удалите лишние фото.');
+  }
+}
+
+let data = loadData();
+let uploadTarget = null;
+let modalTarget = null;
+let priceEditing = false;
+
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = '';
+
+  let totalChecked = 0, totalItems = 0, totalPrice = 0, checkedPrice = 0;
+
+  data.forEach((cat, ci) => {
+    if (cat.items.length === 0) return; // skip empty categories
+
+    const catDiv = document.createElement('div');
+    catDiv.className = 'category';
+
+    const title = document.createElement('div');
+    title.className = 'category-title';
+    title.textContent = cat.category;
+    catDiv.appendChild(title);
+
+    cat.items.forEach((item, ii) => {
+      totalItems++;
+      totalPrice += item.price;
+      if (item.checked) { totalChecked++; checkedPrice += item.price; }
+
+      const row = document.createElement('div');
+      row.className = 'item' + (item.checked ? ' checked' : '');
+
+      const imgDiv = document.createElement('div');
+      imgDiv.className = 'item-img';
+      if (item.customImg) {
+        const img = document.createElement('img');
+        img.src = item.customImg;
+        imgDiv.appendChild(img);
+        const badge = document.createElement('div');
+        badge.className = 'upload-badge';
+        badge.textContent = '✓';
+        imgDiv.appendChild(badge);
+      } else {
+        imgDiv.textContent = item.emoji || '📦';
+      }
+
+      const info = document.createElement('div');
+      info.className = 'item-info';
+      const nameEl = document.createElement('div');
+      nameEl.className = 'item-name';
+      nameEl.textContent = item.name;
+      info.appendChild(nameEl);
+      if (item.note) {
+        const noteEl = document.createElement('div');
+        noteEl.className = 'item-note';
+        noteEl.textContent = item.note;
+        info.appendChild(noteEl);
+      }
+      const priceEl = document.createElement('div');
+      priceEl.className = 'item-price';
+      priceEl.textContent = item.price.toFixed(2) + ' ₽';
+      info.appendChild(priceEl);
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'item-check';
+      cb.checked = item.checked;
+      cb.addEventListener('change', (e) => {
+        e.stopPropagation();
+        data[ci].items[ii].checked = cb.checked;
+        saveData();
+        render();
+      });
+
+      row.appendChild(imgDiv);
+      row.appendChild(info);
+      row.appendChild(cb);
+
+      row.addEventListener('click', (e) => {
+        if (e.target !== cb) openModal(ci, ii);
+      });
+
+      catDiv.appendChild(row);
+    });
+
+    app.appendChild(catDiv);
+  });
+
+  document.getElementById('progress').textContent = `${totalChecked} / ${totalItems}`;
+  document.getElementById('totalText').textContent = `${totalItems > 0 ? Math.round(totalChecked/totalItems*100) : 0}% собрано`;
+  document.getElementById('totalSum').textContent = `${checkedPrice.toFixed(0)} / ${totalPrice.toFixed(0)} ₽`;
+}
+
+// --- Item Modal ---
+function openModal(ci, ii) {
+  modalTarget = { ci, ii };
+  priceEditing = false;
+  const item = data[ci].items[ii];
+
+  const imgDiv = document.getElementById('modalImg');
+  imgDiv.innerHTML = '';
+  if (item.customImg) {
+    const img = document.createElement('img');
+    img.src = item.customImg;
+    imgDiv.appendChild(img);
+  } else {
+    imgDiv.textContent = item.emoji || '📦';
+  }
+
+  document.getElementById('modalName').textContent = item.name;
+  document.getElementById('modalPriceDisplay').textContent = item.price.toFixed(2) + ' ₽';
+  document.getElementById('modalNote').textContent = item.note || '';
+  document.getElementById('priceInput').value = item.price.toFixed(2);
+
+  const checkBtn = document.getElementById('modalCheckBtn');
+  checkBtn.textContent = item.checked ? '↩️ Вернуть' : '✅ Куплено';
+  checkBtn.className = 'modal-btn ' + (item.checked ? 'modal-btn-secondary' : 'modal-btn-primary');
+
+  document.getElementById('modalRemoveImgBtn').style.display = item.customImg ? 'block' : 'none';
+  document.getElementById('priceEditBlock').style.display = 'none';
+  document.getElementById('editPriceBtn').style.display = 'block';
+
+  document.getElementById('itemModal').classList.add('active');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+  if (id === 'itemModal') modalTarget = null;
+}
+
+function toggleFromModal() {
+  if (!modalTarget) return;
+  const { ci, ii } = modalTarget;
+  data[ci].items[ii].checked = !data[ci].items[ii].checked;
+  saveData();
+  render();
+  openModal(ci, ii);
+}
+
+function togglePriceEdit() {
+  priceEditing = !priceEditing;
+  document.getElementById('priceEditBlock').style.display = priceEditing ? 'flex' : 'none';
+  document.getElementById('editPriceBtn').style.display = priceEditing ? 'none' : 'block';
+  if (priceEditing) document.getElementById('priceInput').focus();
+}
+
+function savePrice() {
+  if (!modalTarget) return;
+  const { ci, ii } = modalTarget;
+  const newPrice = parseFloat(document.getElementById('priceInput').value);
+  if (isNaN(newPrice) || newPrice < 0) {
+    alert('Введите корректную цену');
+    return;
+  }
+  data[ci].items[ii].price = newPrice;
+  saveData();
+  priceEditing = false;
+  render();
+  openModal(ci, ii);
+}
+
+function triggerUpload() {
+  if (!modalTarget) return;
+  uploadTarget = modalTarget;
+  document.getElementById('fileInput').click();
+}
+
+function removeImage() {
+  if (!modalTarget) return;
+  const { ci, ii } = modalTarget;
+  data[ci].items[ii].customImg = null;
+  saveData();
+  render();
+  openModal(ci, ii);
+}
+
+function deleteItem() {
+  if (!modalTarget) return;
+  const { ci, ii } = modalTarget;
+  const item = data[ci].items[ii];
+  if (confirm(`Удалить «${item.name}»?`)) {
+    data[ci].items.splice(ii, 1);
+    saveData();
+    closeModal('itemModal');
+    render();
+  }
+}
+
+document.getElementById('itemModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeModal('itemModal');
+});
+
+// --- Add Modal ---
+function openAddModal() {
+  const select = document.getElementById('addCategory');
+  select.innerHTML = '';
+  data.forEach((cat, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = cat.category;
+    select.appendChild(opt);
+  });
+  // Add option for new category
+  const newOpt = document.createElement('option');
+  newOpt.value = '-1';
+  newOpt.textContent = '+ Новая категория...';
+  select.appendChild(newOpt);
+
+  document.getElementById('addName').value = '';
+  document.getElementById('addPrice').value = '';
+  document.getElementById('addNote').value = '';
+  document.getElementById('addEmoji').value = '';
+  document.getElementById('addModal').classList.add('active');
+
+  // Handle new category
+  select.onchange = () => {
+    if (select.value === '-1') {
+      const name = prompt('Название новой категории:');
+      if (name && name.trim()) {
+        data.push({ category: name.trim(), items: [] });
+        saveData();
+        // Re-populate select
+        const val = data.length - 1;
+        select.innerHTML = '';
+        data.forEach((cat, i) => {
+          const opt = document.createElement('option');
+          opt.value = i; opt.textContent = cat.category;
+          select.appendChild(opt);
+        });
+        const no = document.createElement('option');
+        no.value = '-1'; no.textContent = '+ Новая категория...';
+        select.appendChild(no);
+        select.value = val;
+      } else {
+        select.value = '0';
+      }
+    }
+  };
+}
+
+function addItem() {
+  const catIdx = parseInt(document.getElementById('addCategory').value);
+  const name = document.getElementById('addName').value.trim();
+  const price = parseFloat(document.getElementById('addPrice').value) || 0;
+  const note = document.getElementById('addNote').value.trim();
+  const emoji = document.getElementById('addEmoji').value.trim() || '📦';
+
+  if (!name) { alert('Введите название товара'); return; }
+  if (catIdx < 0 || catIdx >= data.length) { alert('Выберите категорию'); return; }
+
+  data[catIdx].items.push({
+    name, note, emoji, price,
+    checked: false, customImg: null
+  });
+  saveData();
+  closeModal('addModal');
+  render();
+}
+
+document.getElementById('addModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeModal('addModal');
+});
+
+// --- File upload ---
+const fileInput = document.createElement('input');
+fileInput.type = 'file';
+fileInput.accept = 'image/*';
+fileInput.className = 'hidden-input';
+fileInput.id = 'fileInput';
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file || !uploadTarget) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxSize = 300;
+      let w = img.width, h = img.height;
+      if (w > h) { if (w > maxSize) { h *= maxSize/w; w = maxSize; } }
+      else { if (h > maxSize) { w *= maxSize/h; h = maxSize; } }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const compressed = canvas.toDataURL('image/jpeg', 0.75);
+      data[uploadTarget.ci].items[uploadTarget.ii].customImg = compressed;
+      saveData();
+      render();
+      if (modalTarget && modalTarget.ci === uploadTarget.ci && modalTarget.ii === uploadTarget.ii) {
+        openModal(uploadTarget.ci, uploadTarget.ii);
+      }
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  fileInput.value = '';
+});
+document.body.appendChild(fileInput);
+
+function resetAll() {
+  if (confirm('Сбросить всё к исходному списку? Все добавленные товары и изменения цен будут удалены.')) {
+    localStorage.removeItem(STORAGE_KEY);
+    data = loadData();
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
